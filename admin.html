@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | La Chingadita</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@floating-ui/core@1.6.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.6.8"></script>
+    <style>
+        .tabs { display: none; }
+        .tabs.active { display: flex; flex-direction: column; gap: 2rem; }
+        
+        .logout-btn {
+            margin-top: auto;
+            color: var(--accent-color) !important;
+            border: 1px solid var(--border-color);
+        }
+
+        /* SPA View Transitions */
+        #login-gate, #app-dashboard {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        #login-gate.visible {
+            display: flex;
+            opacity: 1;
+        }
+        #app-dashboard.visible {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Login Gate Specific Styles */
+        #login-gate {
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            text-align: center;
+            padding: 2.5rem;
+        }
+        .login-card h2 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.03em; }
+        .login-card input {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            text-align: center;
+            letter-spacing: 0.2em;
+        }
+        .login-card input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        .error-msg {
+            color: var(--accent-color);
+            font-size: 0.9rem;
+            display: none;
+            font-weight: 500;
+        }
+
+        /* Dashboard Specific Enhancements */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 1024px) {
+            .chart-grid { grid-template-columns: 1fr; }
+        }
+        
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .filter-btn {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .filter-btn:hover, .filter-btn.active {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+        }
+
+        .search-input {
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            width: 300px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+            pointer-events: none;
+        }
+        .btn-loading::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 0; left: 0; right: 0; bottom: 0;
+            margin: auto;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <!-- Login Gate -->
+    <div id="login-gate">
+        <div class="login-card surface">
+            <h2>Panel Administrativo</h2>
+            <p style="color:var(--text-secondary)">Por favor, ingresa tu PIN de acceso.</p>
+            
+            <form id="login-form">
+                <input type="password" id="admin-pin" placeholder="PIN" required autofocus>
+                <span class="error-msg" id="error-msg">PIN incorrecto</span>
+                <button type="submit" class="btn-primary" id="login-btn" style="width:100%; margin-top:1.5rem; padding:1rem; font-size:1.1rem;">Acceder</button>
+            </form>
+            <a href="index.html" style="font-size:0.85rem; color:var(--text-secondary); margin-top:1rem; text-decoration:none;">← Volver a la Tienda</a>
+        </div>
+    </div>
+
+    <!-- Main Application Dashboard -->
+    <div class="app-container" id="app-dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>La Chingadita <small style="color:var(--accent-color);font-size:0.7em; letter-spacing:1px; margin-left:4px;">ADMIN</small></h2>
+            </div>
+            <nav class="sidebar-nav" style="flex:1; display:flex; flex-direction:column">
+                <ul>
+                    <li class="active"><a href="#" data-tab="tab-dashboard">Resumen</a></li>
+                    <li><a href="#" data-tab="tab-inventario">Inventario</a></li>
+                    <li><a href="#" data-tab="tab-costos">Costos & Rentabilidad</a></li>
+                </ul>
+                
+                <div style="margin-top:20px; display:flex; flex-direction:column; gap:0.5rem;">
+                    <a href="index.html" class="btn-primary" style="text-align:center; text-decoration:none; background:transparent; color:var(--text-primary); border:1px solid var(--border-color);">🏪 Ir a Tienda</a>
+                    <button class="btn-primary" data-action="open-report" style="width:100%; background:transparent; color:var(--text-primary); border:1px solid var(--border-color)">🖨️ Imprimir Reporte</button>
+                </div>
+                
+                <a href="#" id="logout-btn" class="logout-btn">Cerrar Sesión</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-container">
+            
+            <!-- Tab Resumen -->
+            <div id="tab-dashboard" class="tabs active">
+                <header class="topbar action-bar">
+                    <h1>Dashboard General</h1>
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-action="filter-date" data-range="week">Esta semana</button>
+                        <button class="filter-btn" data-action="filter-date" data-range="month">Este mes</button>
+                        <button class="filter-btn" data-action="filter-date" data-range="year">Este año</button>
+                    </div>
+                </header>
+                
+                <section class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Ventas Totales</span>
+                        <span class="kpi-value accent" id="kpi-ventas">$0.00</span>
+                        <span style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;" id="kpi-orders-count">0 órdenes cerradas</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Ticket Promedio</span>
+                        <span class="kpi-value" id="kpi-ticket">$0.00</span>
+                        <span style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">Gasto por cliente</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Valor del Inventario</span>
+                        <span class="kpi-value" id="kpi-valor-inv">$0.00</span>
+                    </div>
+                    <div class="kpi-card" style="border-left: 4px solid #FF3B30;">
+                        <span class="kpi-label">Alertas de Stock</span>
+                        <span class="kpi-value" id="kpi-alertas" style="color:#FF3B30">0</span>
+                    </div>
+                </section>
+
+                <div class="action-bar">
+                    <button class="btn-primary" data-action="quick-sale">Registrar Venta Rápida</button>
+                    <button class="btn-primary" data-action="quick-restock" style="background:var(--surface-color); color:var(--text-primary); border:1px solid var(--border-color);">Añadir Lote Entrada</button>
+                </div>
+
+                <div class="bento-grid">
+                    <!-- Gráfica Principal -->
+                    <section class="bento-card main-chart interactive-chart" data-action="open-charts" style="padding: 0; overflow: hidden; position: relative; display:flex; flex-direction:column; cursor: pointer; transition: transform 0.2s ease;">
+                        <div class="section-header" style="padding: 1.5rem 1.5rem 0 1.5rem;"><h2>Histórico de Ventas <small style="font-size: 0.6em; color: var(--text-secondary); font-weight: normal;">(Click para Analíticas)</small></h2></div>
+                        <div class="canvas-container" style="flex: 1; min-height: 250px; width: 100%;">
+                            <canvas id="salesChart" style="width: 100%; height: 100%; display: block;"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- Feed de Actividad -->
+                    <section class="bento-card feed">
+                        <div class="section-header" style="padding: 1.5rem 1.5rem 0 1.5rem; margin-bottom: 0;"><h2>Actividad Reciente</h2></div>
+                        <div id="activity-feed" class="feed-container">
+                            <!-- Inyectado por JS -->
+                        </div>
+                    </section>
+
+                    <!-- Mix de Ventas -->
+                    <section class="bento-card mix">
+                        <div class="section-header" style="padding: 1.5rem 1.5rem 0 1.5rem;"><h2>Top Productos Vendidos</h2></div>
+                        <div class="table-container" style="padding: 0 1.5rem 1.5rem 1.5rem;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Unidades</th>
+                                        <th>Ingreso</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sales-mix-tbody">
+                                    <!-- Inyectado por JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Recomendaciones Inteligentes -->
+                    <section class="bento-card insights">
+                        <div class="section-header" style="padding: 1.5rem 1.5rem 0 1.5rem; margin-bottom: 0;"><h2>Recomendaciones</h2></div>
+                        <div id="insights-container" class="insights-container">
+                            <!-- Inyectado por JS -->
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Tab Inventario -->
+            <div id="tab-inventario" class="tabs">
+                <header class="topbar action-bar">
+                    <h1>Control de Materia Prima</h1>
+                    <div style="display:flex; gap:1rem; align-items:center;">
+                        <input type="text" id="inventory-search" class="search-input" placeholder="Buscar insumo (ej. Habanero)...">
+                        <button class="btn-primary" data-action="open-restock-modal" style="background:var(--surface-color); color:var(--text-primary); border:1px solid var(--border-color);">+ Registrar Entrada</button>
+                    </div>
+                </header>
+                <section class="surface">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Insumo</th>
+                                    <th>Stock Actual</th>
+                                    <th>Unidad</th>
+                                    <th>Valor Promedio</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody">
+                                <!-- Poblado por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tab Costos -->
+            <div id="tab-costos" class="tabs">
+                <header class="topbar"><h1>Costos y Rentabilidad</h1></header>
+                <section class="surface">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Insumo</th>
+                                    <th>Costo Unitario Promedio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="costs-tbody">
+                                <!-- Poblado por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal de Impresión -->
+    <dialog id="ticket-modal" style="padding: 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-color); box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 400px; width: 90%; margin: auto; color:var(--text-primary);">
+        <h3 id="modal-title" style="margin-top:0;">Imprimir Reporte Administrativo</h3>
+        <p style="color:var(--text-secondary); margin-bottom: 1.5rem;">Selecciona el formato de impresión.</p>
+        
+        <div style="display:flex; flex-direction:column; gap:1rem; margin-bottom: 2rem;">
+            <select id="ticket-format" style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-primary); font-family: inherit;">
+                <option value="thermal">Rollo Térmico (80mm)</option>
+                <option value="half">Media Carta (A5)</option>
+                <option value="letter">Carta (A4)</option>
+            </select>
+        </div>
+
+        <div style="display:flex; gap: 1rem; justify-content: flex-end;">
+            <button class="btn-primary" data-action="close-modal" data-target="ticket-modal" style="background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);">Cancelar</button>
+            <button class="btn-primary" data-action="print-ticket">Imprimir</button>
+        </div>
+    </dialog>
+
+    <!-- Modal de Entrada Profesional (Restock) -->
+    <dialog id="restock-modal" style="padding: 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-color); box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 500px; width: 90%; margin: auto; color:var(--text-primary);">
+        <h3 style="margin-top:0; font-size:1.5rem;">Registrar Entrada de Inventario</h3>
+        <p style="color:var(--text-secondary); margin-bottom: 1.5rem;">Captura los detalles de la compra al proveedor.</p>
+        
+        <form id="restock-form" style="display:flex; flex-direction:column; gap:1rem;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Fecha</label>
+                    <input type="date" id="r-date" required style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                </div>
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Insumo</label>
+                    <select id="r-ingredient" required style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Proveedor</label>
+                    <input type="text" id="r-supplier" required placeholder="Nombre del proveedor" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                </div>
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Número de Lote</label>
+                    <input type="text" id="r-lot" placeholder="Ej. L-2024-001" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Cantidad Adquirida</label>
+                    <input type="number" step="any" id="r-qty" required placeholder="0" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                </div>
+                <div>
+                    <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Costo Total ($)</label>
+                    <input type="number" step="any" id="r-cost" required placeholder="0.00" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                </div>
+            </div>
+            <div>
+                <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Observaciones</label>
+                <textarea id="r-notes" rows="2" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary); resize:none;"></textarea>
+            </div>
+            
+            <div style="display:flex; gap: 1rem; justify-content: flex-end; margin-top:1rem;">
+                <button type="button" class="btn-primary" data-action="close-modal" data-target="restock-modal" style="background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);">Cancelar</button>
+                <button type="submit" class="btn-primary" style="background:var(--text-primary); color:var(--bg-color);">Guardar Entrada</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Modal de Ajuste Manual -->
+    <dialog id="adjust-modal" style="padding: 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-color); box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 400px; width: 90%; margin: auto; color:var(--text-primary);">
+        <h3 style="margin-top:0; font-size:1.5rem;">Ajuste de Inventario</h3>
+        <p style="color:var(--text-secondary); margin-bottom: 1.5rem;">Insumo: <strong id="adj-ingredient-name" style="color:var(--text-primary);"></strong></p>
+        
+        <form id="adjust-form" style="display:flex; flex-direction:column; gap:1rem;">
+            <input type="hidden" id="adj-ingredient-id">
+            
+            <div>
+                <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Cantidad a Ajustar (usar - para descontar)</label>
+                <input type="number" step="any" id="adj-qty" required placeholder="Ej: -50" style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary); font-size:1.1rem; font-family:monospace;">
+            </div>
+            
+            <div>
+                <label style="font-size:0.85rem; color:var(--text-secondary); display:block; margin-bottom:0.25rem;">Motivo Obligatorio</label>
+                <select id="adj-reason" required style="width:100%; padding:0.75rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color); color:var(--text-primary);">
+                    <option value="" disabled selected>Selecciona un motivo...</option>
+                    <option value="Merma">Merma</option>
+                    <option value="Caducó">Caducó</option>
+                    <option value="Error de captura">Error de captura</option>
+                    <option value="Inventario físico">Inventario físico (Cuadre)</option>
+                    <option value="Otro">Otro</option>
+                </select>
+            </div>
+            
+            <div style="display:flex; gap: 1rem; justify-content: flex-end; margin-top:1rem;">
+                <button type="button" class="btn-primary" data-action="close-modal" data-target="adjust-modal" style="background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);">Cancelar</button>
+                <button type="submit" class="btn-primary" style="background:#FF3B30;">Aplicar Ajuste</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div id="print-area" class="print-hidden"></div>
+
+    <!-- Tooltip Element -->
+    <div id="chart-tooltip" class="chart-tooltip"></div>
+
+    <!-- Modal de Analíticas Avanzadas -->
+    <dialog id="charts-modal" style="padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-color); box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 900px; width: 95%; max-height: 90vh; margin: auto; color:var(--text-primary); overflow: hidden;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+            <h3 style="margin: 0; font-size:1.5rem;">Analíticas Detalladas</h3>
+            <button class="btn-icon" data-action="close-modal" data-target="charts-modal" style="border:none;">✖</button>
+        </div>
+        <div class="charts-modal-body" style="padding: 1.5rem; overflow-y: auto; max-height: calc(90vh - 70px);">
+            <div class="charts-modal-grid">
+                
+                <section class="bento-card" style="grid-column: 1 / -1;">
+                    <div class="section-header" style="padding: 1rem 1rem 0 1rem; margin:0;"><h4>Tendencia de Ingresos</h4></div>
+                    <div class="canvas-container" style="height: 300px; padding: 1rem;">
+                        <canvas id="detailedSalesChart" style="width:100%; height:100%; display:block;"></canvas>
+                    </div>
+                </section>
+                
+                <section class="bento-card">
+                    <div class="section-header" style="padding: 1rem 1rem 0 1rem; margin:0;"><h4>Top 5 Productos</h4></div>
+                    <div class="canvas-container" style="height: 250px; padding: 1rem;">
+                        <canvas id="topProductsChart" style="width:100%; height:100%; display:block;"></canvas>
+                    </div>
+                </section>
+                
+                <section class="bento-card">
+                    <div class="section-header" style="padding: 1rem 1rem 0 1rem; margin:0;"><h4>Estado de Insumos</h4></div>
+                    <div class="canvas-container" style="height: 250px; padding: 1rem;">
+                        <canvas id="inventoryChart" style="width:100%; height:100%; display:block;"></canvas>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Scripts -->
+    <script src="db.js"></script>
+    <script src="analytics.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

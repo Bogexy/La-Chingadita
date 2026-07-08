@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda | La Chingadita</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Store specific styles */
+        .store-header {
+            position: sticky; top: 0; z-index: 100;
+            background-color: rgba(var(--surface-color-rgb), 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem 2rem;
+            flex-wrap: wrap; gap: 1rem;
+        }
+
+        .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+        .logo span { color: var(--accent-color); }
+
+        .header-nav { display: flex; gap: 1.5rem; align-items: center; }
+
+        .cart-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+        
+        .cart-btn:hover { color: var(--text-primary); }
+
+        .cart-badge {
+            background: var(--accent-color); 
+            color: white; 
+            padding: 0 8px; 
+            border-radius: 12px; 
+            font-size: 0.8rem;
+        }
+
+
+
+        /* Cart Drawer */
+        .cart-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 999;
+        }
+
+        .cart-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .cart-drawer {
+            position: fixed;
+            top: 0; right: -400px; bottom: 0;
+            width: 100%;
+            max-width: 400px;
+            background: var(--surface-color);
+            box-shadow: var(--shadow);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-drawer.active {
+            right: 0;
+        }
+
+        .cart-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .cart-item {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+        
+        .cart-item img {
+            width: 60px; height: 60px; border-radius: 8px; object-fit: cover;
+        }
+
+        .cart-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-color);
+        }
+
+        .checkout-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .checkout-form input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--surface-color);
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .store-footer {
+            padding: 3rem 2rem 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .social-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .social-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .discreet-admin-link {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            opacity: 0.8;
+            transition: all 0.2s ease;
+        }
+        
+        .discreet-admin-link:hover {
+            opacity: 1;
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <header class="store-header">
+        <div class="logo">🌶️ La <span>Chingadita</span></div>
+        <nav class="header-nav">
+            <button class="cart-btn" id="open-cart">
+                🛒 Carrito <span id="cart-count" class="cart-badge">0</span>
+            </button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-background">
+                <div class="glow-orb orb-1"></div>
+                <div class="glow-orb orb-2"></div>
+                <!-- Floating decorative elements -->
+                <svg class="floating-chile chile-1" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="1.5"><path d="M12 2c-.5 2-1 4-3 5.5S4 10 4 13a8 8 0 0 0 16 0c0-3-3-4-5-5.5S12.5 4 12 2Z"/><path d="M12 2v4"/></svg>
+                <svg class="floating-chile chile-2" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="1.5"><path d="M12 2c-.5 2-1 4-3 5.5S4 10 4 13a8 8 0 0 0 16 0c0-3-3-4-5-5.5S12.5 4 12 2Z"/><path d="M12 2v4"/></svg>
+                <svg class="floating-spice spice-1" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="1.5"/><circle cx="19" cy="19" r="2"/></svg>
+            </div>
+
+            <div class="hero-container">
+                <div class="hero-content">
+                    <span class="hero-badge-pill">🔥 Auténtico Sabor Habanero</span>
+                    <h1 class="hero-title">Botanas artesanales con el auténtico sabor picosito.</h1>
+                    <p class="hero-subtitle">Compra desde una sola pieza o consigue mejores precios al comprar por volumen. Ya seas cliente particular o distribuidor, aquí encontrarás el mejor sabor al mejor precio.</p>
+                    
+                    <div class="hero-ctas">
+                        <a href="#productos" class="btn-primary btn-large cta-primary">Comprar ahora</a>
+                        <a href="#distribuidores" class="btn-secondary btn-large cta-secondary">Ver descuentos para distribuidores</a>
+                    </div>
+                    
+                    <div class="hero-badges">
+                        <div class="badge-item">🌶 Alta Rotación</div>
+                        <div class="badge-item">💰 Excelente Margen</div>
+                        <div class="badge-item">⭐ Calidad Garantizada</div>
+                        <div class="badge-item">📦 Mayoreo y Menudeo</div>
+                    </div>
+                </div>
+
+                <div class="hero-cards" id="distribuidores">
+                    <!-- Distributor Card -->
+                    <div class="premium-card distributor-card">
+                        <div class="card-glow"></div>
+                        <h3 class="card-title">Programa para Distribuidores</h3>
+                        <div class="discount-tiers">
+                            <div class="tier">
+                                <span class="tier-level">Nivel 1</span>
+                                <span class="tier-qty">30 piezas</span>
+                                <span class="tier-discount">20% desc.</span>
+                            </div>
+                            <div class="tier">
+                                <span class="tier-level">Nivel 2</span>
+                                <span class="tier-qty">60 piezas</span>
+                                <span class="tier-discount">25% desc.</span>
+                            </div>
+                            <div class="tier highlight">
+                                <span class="tier-level">Nivel 3</span>
+                                <span class="tier-qty">120 piezas</span>
+                                <span class="tier-discount">30% desc.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Retail Card -->
+                    <div class="premium-card retail-card">
+                        <div class="card-glow"></div>
+                        <h3 class="card-title">Compra desde una pieza</h3>
+                        <ul class="retail-benefits">
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Sin compra mínima</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Productos frescos</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Envío rápido</li>
+                            <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Calidad artesanal</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- E-Commerce Section -->
+        <section class="store-section" id="productos">
+            <div class="store-header-text">
+                <h2>Nuestros Productos</h2>
+                <p>Descubre nuestras botanas artesanales elaboradas con ingredientes de calidad y ese toque picosito que nos distingue.</p>
+            </div>
+            <div class="products-grid" id="products-container">
+                <!-- Productos renderizados dinámicamente -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="store-footer">
+        <div class="social-links">
+            <a href="https://wa.me/5211234567890" target="_blank" class="social-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                WhatsApp
+            </a>
+            <a href="https://facebook.com/LaChingadita" target="_blank" class="social-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+                Facebook
+            </a>
+        </div>
+        <a href="admin.html" class="discreet-admin-link">Dashboard Admin</a>
+    </footer>
+
+    <!-- Cart Drawer -->
+    <div class="cart-overlay" id="cart-overlay"></div>
+    <div class="cart-drawer" id="cart-drawer">
+        <div class="cart-header">
+            <h3>Tu Pedido</h3>
+            <button class="btn-icon" id="close-cart">✕</button>
+        </div>
+        <div class="cart-items" id="cart-items-container">
+            <!-- Items del carrito -->
+        </div>
+        <div class="cart-footer">
+            <h3 style="margin-bottom: 1rem; display:flex; justify-content:space-between">
+                <span>Total:</span>
+                <span id="cart-total" class="accent-color">$0.00</span>
+            </h3>
+            <form class="checkout-form" id="checkout-form">
+                <input type="text" id="c-name" placeholder="Nombre completo" required>
+                <input type="text" id="c-address" placeholder="Dirección de entrega" required>
+                <input type="tel" id="c-phone" placeholder="Teléfono" required>
+                <button type="submit" class="btn-primary" style="width:100%">Finalizar Pedido</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tickets -->
+    <dialog id="ticket-modal" style="padding: 2rem; border: none; border-radius: var(--radius-lg); background: var(--surface-color); box-shadow: 0 10px 40px rgba(0,0,0,0.2); max-width: 400px; width: 90%;">
+        <h3 id="modal-title" style="margin-top:0;">Imprimir Ticket de Compra</h3>
+        <p style="color:var(--text-secondary); margin-bottom: 1.5rem;">Selecciona el formato de impresión de la etiqueta/ticket.</p>
+        
+        <div style="display:flex; flex-direction:column; gap:1rem; margin-bottom: 2rem;">
+            <select id="ticket-format" style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-primary); font-family: inherit;">
+                <option value="thermal">Rollo Térmico (80mm)</option>
+                <option value="half">Media Carta (A5)</option>
+                <option value="letter">Carta (A4)</option>
+            </select>
+        </div>
+
+        <div style="display:flex; gap: 1rem; justify-content: flex-end;">
+            <button class="btn-primary" data-action="close-modal" style="background: transparent; color: var(--text-primary); border: 1px solid var(--border-color);">Cancelar</button>
+            <button class="btn-primary" data-action="print-ticket">Imprimir</button>
+        </div>
+    </dialog>
+
+    <!-- Contenedor Oculto para Inyectar HTML a Imprimir -->
+    <div id="print-area" class="print-hidden"></div>
+
+    <!-- Scripts -->
+    <script src="db.js"></script>
+    <script src="analytics.js"></script>
+    <script src="store.js"></script>
+</body>
+</html>
